@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Submit Vitals | VitalLens AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- PDF Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        body { background-color: #050b14; color: #e2e8f0; font-family: 'Inter', sans-serif; }
+        .glass-card {
+            background: rgba(13, 25, 42, 0.6);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            border-radius: 1rem;
+            box-shadow: 0 0 25px rgba(0,0,0,0.5);
+        }
+        .form-control {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(0, 246, 255, 0.2);
+            color: white;
+            transition: all 0.3s ease;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: #00f6ff;
+            box-shadow: 0 0 10px rgba(0, 246, 255, 0.2);
+        }
+        @keyframes slideUpFade {
+            0% { opacity: 0; transform: translateY(20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .animate-report {
+            animation: slideUpFade 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<!-- Changed items-center to items-start with py-10 so long pages don't get cut off at the top -->
+<body class="min-h-screen flex items-start justify-center p-4 py-10">
+
+    <div class="glass-card w-full max-w-4xl p-8 relative">
+        
+        <!-- Back Button -->
+        <a href="{% url 'home' %}" class="text-gray-400 hover:text-accent mb-6 inline-block transition-colors">
+            <i class="fa-solid fa-arrow-left mr-2"></i> Back to Home
+        </a>
+
+        <div class="text-center mb-8">
+            <i class="fa-solid fa-microchip text-4xl text-emerald-500 mb-3"></i>
+            <h2 class="text-2xl font-bold">Input Patient Data</h2>
+            <p class="text-sm text-gray-400 mt-1">Upload X-Ray and describe symptoms</p>
+        </div>
+        
+        <!-- Success Message -->
+        {% if message %}
+        <div class="bg-emerald-900/20 border border-emerald-500/50 text-emerald-400 px-4 py-3 rounded mb-6 text-center">
+            <i class="fa-solid fa-check-circle mr-2"></i> {{ message }}
+        </div>
+        {% endif %}
+
+        <!-- Form Section -->
+        <form action="" method="POST" enctype="multipart/form-data" class="space-y-6">
+            {% csrf_token %}
+            <!-- SYMPTOMS FIELD (For context, keep your existing textarea) -->
+            <div>
+                <label class="block text-sm font-semibold mb-2 text-emerald-400"><i class="fa-solid fa-stethoscope mr-2"></i>Symptoms</label>
+                <textarea name="symptoms" class="form-control w-full rounded-lg p-3" rows="4" placeholder="E.g., 3 days of high fever..." required>{{ request.POST.symptoms }}</textarea>
+            </div>
+            
+            <!-- NEW: LANGUAGE SELECTOR -->
+            <div>
+                <label class="block text-sm font-semibold mb-2 text-emerald-400"><i class="fa-solid fa-language mr-2"></i>Preferred Report Language</label>
+                <select name="language" class="form-control w-full rounded-lg p-3 cursor-pointer">
+                    <option value="English">English (Standard)</option>
+                    <option value="Hindi">Hindi (हिंदी)</option>
+                    <option value="Marathi">Marathi (मराठी)</option>
+                </select>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-semibold mb-2 text-emerald-400"><i class="fa-solid fa-x-ray mr-2"></i>Chest X-Ray Image</label>
+                {% if image_url %}
+                    <div class="flex items-center gap-4 bg-[#06261a]/80 border border-emerald-500/30 p-3 rounded-lg mb-3 shadow-inner">
+                        <img src="{{ image_url }}" alt="Uploaded X-Ray" class="w-12 h-12 rounded object-cover border border-emerald-500/50">
+                        <div>
+                            <p class="text-emerald-400 text-[11px] font-bold uppercase tracking-wider">Image Retained in Memory</p>
+                            <p class="text-gray-400 text-xs mt-0.5">Edit symptoms and rescan, or choose a new file.</p>
+                        </div>
+                    </div>
+                    <input type="hidden" name="existing_image_url" value="{{ image_url }}">
+                    <input type="file" name="xray_image" class="form-control w-full rounded-lg p-2 text-sm text-gray-400" accept="image/*">
+                {% else %}
+                    <input type="file" name="xray_image" class="form-control w-full rounded-lg p-3" accept="image/*" required>
+                {% endif %}
+            </div>
+
+            <button type="submit" class="w-full bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 text-black font-bold py-3 rounded-lg transition-all shadow-[0_0_15px_rgba(16,185,129,0.3)]">
+                Initialize AI Scan
+            </button>
+        </form>
+
+        <!-- ANALYSIS COMPLETE SECTION -->
+        {% if cnn_result %}
+        <div class="mt-10 pt-8 border-t border-emerald-900/50">
+            
+            <!-- Header with Download Button -->
+            <div class="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
+                <span class="bg-emerald-900/50 text-emerald-400 px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase border border-emerald-700/50">
+                    <i class="fa-solid fa-microchip mr-2"></i> Analysis Complete
+                </span>
+                
+                <button onclick="downloadPDF()" class="bg-[#06261a] hover:bg-emerald-800 text-emerald-400 hover:text-white border border-emerald-600/50 px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase transition-all flex items-center shadow-lg">
+                    <i class="fa-solid fa-download mr-2"></i> Save Report (PDF)
+                </button>
+            </div>
+
+            <!-- PDF Container: Changed from CSS Grid to Flexbox for html2pdf compatibility -->
+            <div id="report-content" class="flex flex-col md:flex-row gap-6 items-start w-full bg-[#050b14] p-4 rounded-xl">
+                
+                <!-- LEFT AREA (1/3 Width) -->
+                <div class="w-full md:w-1/3 flex flex-col gap-4">
+                    <div class="bg-[#06261a]/95 rounded-lg border border-emerald-700/30 p-5 flex flex-col items-center text-center shadow-[0_4px_20px_rgba(0,0,0,0.4)]">
+                        <div class="w-full h-48 rounded-lg border border-emerald-500/30 overflow-hidden bg-black mb-4 relative">
+                            <img src="{{ image_url }}" alt="Patient X-Ray" class="w-full h-full object-cover opacity-80">
+                        </div>
+                        <p class="text-emerald-500/80 text-[11px] font-bold tracking-wider uppercase mb-1.5">CNN Diagnostic Finding</p>
+                        <h4 class="text-emerald-50 text-xl font-bold leading-none mb-2">{{ cnn_result }}</h4>
+                        <p class="text-emerald-400/80 text-xs font-medium bg-emerald-900/40 px-3 py-1 rounded-full">Confidence: <span class="text-emerald-300">{{ confidence }}%</span></p>
+                    </div>
+
+                    <div class="bg-gradient-to-br from-red-950/40 to-[#050b14] rounded-lg border border-red-500/30 p-6 text-center shadow-[0_4px_20px_rgba(0,0,0,0.4)] relative overflow-hidden">
+                        <div class="absolute inset-0 bg-red-500/5 blur-xl rounded-lg pointer-events-none"></div>
+                        <p class="text-red-400/80 text-[11px] font-bold tracking-wider uppercase mb-2 relative z-10">Triage Priority</p>
+                        <p class="text-red-400 font-extrabold text-xl tracking-wide relative z-10">CRITICAL / HIGH <i class="fa-solid fa-circle-exclamation ml-1"></i></p>
+                    </div>
+                </div>
+
+               <!-- RIGHT AREA (2/3 Width) -->
+                <div class="w-full md:w-2/3 bg-gradient-to-b from-[#020a07] to-[#04120a] rounded-xl border border-emerald-800/50 p-7 shadow-inner relative">
+                    <div class="flex items-center gap-3 mb-6 border-b border-emerald-800/50 pb-4">
+                        <div class="p-2 bg-emerald-900/40 rounded-lg">
+                            <i class="fa-solid fa-laptop-medical text-emerald-400 text-lg"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-emerald-300 font-bold text-sm tracking-widest uppercase">AI Clinical Synthesis</h4>
+                            <p class="text-emerald-600/80 text-[10px] uppercase tracking-wider mt-0.5">Powered by Llama-3 Engine</p>
+                        </div>
+                    </div>
+                    
+                    <!-- THE MISSING PART: Yahan teri AI report print hoti hai -->
+                    <div id="right-text" class="animate-report text-emerald-50/90 font-sans text-[15px] leading-[1.9] tracking-wide whitespace-pre-line overflow-y-auto pr-3">
+                        {% if ai_synthesis %}
+                            {{ ai_synthesis }}
+                        {% else %}
+                            <span class="text-emerald-600 italic text-sm">Processing clinical text...</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+            </div> <!-- Yeh </div> IMPORTANT HAI: Yahan Left (1/3) aur Right (2/3) columns wala flex container close hota hai -->
+
+            <!-- BLOCKCHAIN VERIFICATION BADGE (Full Width Bottom) -->
+            {% if report_hash %}
+            <div class="w-full mt-4 border-t border-emerald-800/50 flex flex-col sm:flex-row justify-between items-center gap-4 bg-[#03150d] p-4 rounded-lg">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-emerald-900/60 rounded-full border border-emerald-500/30">
+                        <i class="fa-solid fa-link text-emerald-400"></i>
+                    </div>
+                    <div>
+                        <p class="text-emerald-500/80 text-[10px] font-bold tracking-wider uppercase mb-0.5">Cryptographic Signature</p>
+                        <p class="text-emerald-50 font-mono text-xs break-all">{{ report_hash }}</p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <p class="text-emerald-500/80 text-[10px] font-bold tracking-wider uppercase mb-0.5">Timestamp</p>
+                    <p class="text-emerald-200 text-xs font-mono">{{ generation_time }}</p>
+                </div>
+            </div>
+            {% endif %}
+                    
+                    <div class="animate-report text-emerald-50/90 font-sans text-[15px] leading-[1.9] tracking-wide whitespace-pre-line overflow-y-auto pr-3">
+                        {% if ai_synthesis %}
+                            {{ ai_synthesis }}
+                        {% else %}
+                            <span class="text-emerald-600 italic text-sm">Processing clinical text...</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        {% endif %}
+
+    </div> 
+
+    <!-- Script for generating PDF -->
+    <!-- PDF Generation Library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<script>
+    function downloadPDF() {
+        // PDF banane ke liye kis hisse ko capture karna hai
+        const reportElement = document.getElementById('dynamic-ai-report');
+        
+        // PDF ki settings
+        var opt = {
+            margin:       0.5,
+            filename:     'VitalLens_Triage_Report.pdf',
+            image:        { type: 'jpeg', quality: 0.98 },
+            html2canvas:  { scale: 2, useCORS: true },
+            jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
+        };
+
+        // Download trigger karo
+        html2pdf().set(opt).from(reportElement).save();
+    }
+</script>
+    <!-- DIRECT API FETCH SCRIPT (No Celery/Polling) -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.querySelector('form');
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const mainContainer = document.querySelector('.glass-card'); // Jisme form hai
+            
+            form.addEventListener('submit', function(e) {
+                e.preventDefault(); // Page reload hone se roko
+                
+                // 1. Button ko Loading State me daalo
+                const originalBtnText = submitBtn.innerHTML;
+                submitBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-2"></i> Analyzing via Hugging Face Cloud...';
+                submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
+                submitBtn.disabled = true;
+                
+                // Form data collect karo
+                const formData = new FormData(form);
+                
+                // 2. Backend ko Request bhejo (Direct wait for Hugging Face API)
+                fetch(window.location.href, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    // Button ko wapas normal karo
+                    submitBtn.innerHTML = originalBtnText;
+                    submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+                    submitBtn.disabled = false;
+
+                    if(data.status === 'completed') {
+                        // Result aate hi Report ko UI me inject karo
+                        renderReportUI(data.data, data.image_url, mainContainer);
+                    } else if (data.error) {
+                        alert("AI API Error: " + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    submitBtn.innerHTML = originalBtnText;
+                    submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+                    submitBtn.disabled = false;
+                    alert("Server connection failed. Please try again.");
+                });
+            });
+        });
+
+        // Jab data aa jaye, toh naya HTML banakar page me daal do
+        function renderReportUI(data, imageUrl, container) {
+            // Agar pehle se koi report dikh rahi hai, toh usko hatao
+            const existingReport = document.getElementById('dynamic-ai-report');
+            if(existingReport) existingReport.remove();
+
+            // Naya Report HTML Generate karo
+            const reportHtml = `
+            <div id="dynamic-ai-report" class="mt-10 pt-8 border-t border-emerald-900/50 animate-report">
+                <div class="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
+                    <span class="bg-emerald-900/50 text-emerald-400 px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase border border-emerald-700/50">
+                        <i class="fa-solid fa-microchip mr-2"></i> Analysis Complete
+                    </span>
+                    <button onclick="downloadPDF()" class="bg-[#06261a] hover:bg-emerald-800 text-emerald-400 hover:text-white border border-emerald-600/50 px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase transition-all flex items-center shadow-lg">
+                        <i class="fa-solid fa-download mr-2"></i> Save Report (PDF)
+                    </button>
+                </div>
+
+                <div id="report-content" class="flex flex-col md:flex-row gap-6 items-start w-full bg-[#050b14] p-4 rounded-xl">
+                    <!-- Left Area -->
+                    <div id="left-column" class="w-full md:w-1/3 flex flex-col gap-4 sticky top-4">
+                        <div class="bg-[#06261a]/95 rounded-lg border border-emerald-700/30 p-5 flex flex-col items-center text-center shadow-[0_4px_20px_rgba(0,0,0,0.4)]">
+                            <div class="w-full h-48 rounded-lg border border-emerald-500/30 overflow-hidden bg-black mb-4 relative">
+                                <img src="${imageUrl}" class="w-full h-full object-cover opacity-80">
+                            </div>
+                            <p class="text-emerald-500/80 text-[11px] font-bold tracking-wider uppercase mb-1.5">CNN Diagnostic Finding</p>
+                            <h4 class="text-emerald-50 text-xl font-bold leading-none mb-2">${data.cnn_result}</h4>
+                            <p class="text-emerald-400/80 text-xs font-medium bg-emerald-900/40 px-3 py-1 rounded-full">Confidence: <span class="text-emerald-300">${data.confidence}%</span></p>
+                        </div>
+                    </div>
+
+                    <!-- Right Area -->
+                    <div class="w-full md:w-2/3 bg-gradient-to-b from-[#020a07] to-[#04120a] rounded-xl border border-emerald-800/50 p-7 shadow-inner relative">
+                        <div class="flex items-center gap-3 mb-6 border-b border-emerald-800/50 pb-4">
+                            <div class="p-2 bg-emerald-900/40 rounded-lg">
+                                <i class="fa-solid fa-laptop-medical text-emerald-400 text-lg"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-emerald-300 font-bold text-sm tracking-widest uppercase">AI Clinical Synthesis</h4>
+                                <p class="text-emerald-600/80 text-[10px] uppercase tracking-wider mt-0.5">Powered by Llama-3 Engine</p>
+                            </div>
+                        </div>
+                        <div id="right-text" class="text-emerald-50/90 font-sans text-[15px] leading-[1.9] tracking-wide whitespace-pre-line overflow-y-auto pr-3">
+                            ${data.ai_synthesis}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Blockchain Hash (Conditional) -->
+                ${data.report_hash ? `
+                <div class="w-full mt-4 border-t border-emerald-800/50 flex flex-col sm:flex-row justify-between items-center gap-4 bg-[#03150d] p-4 rounded-lg">
+                    <div class="flex items-center gap-3">
+                        <div class="p-2 bg-emerald-900/60 rounded-full border border-emerald-500/30">
+                            <i class="fa-solid fa-link text-emerald-400"></i>
+                        </div>
+                        <div>
+                            <p class="text-emerald-500/80 text-[10px] font-bold tracking-wider uppercase mb-0.5">Cryptographic Signature</p>
+                            <p class="text-emerald-50 font-mono text-xs break-all">${data.report_hash}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-emerald-500/80 text-[10px] font-bold tracking-wider uppercase mb-0.5">Timestamp</p>
+                        <p class="text-emerald-200 text-xs font-mono">${data.generation_time}</p>
+                    </div>
+                </div>
+                ` : ''}
+            </div>
+            `;
+            
+            // Generate hui report ko page me add kar do
+            container.insertAdjacentHTML('beforeend', reportHtml);
+            
+            // Scroll down automatically
+            document.getElementById('dynamic-ai-report').scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>

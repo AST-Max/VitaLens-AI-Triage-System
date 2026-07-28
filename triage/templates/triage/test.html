@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Left Photo Layout Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #050b14; color: #e2e8f0; font-family: 'Inter', sans-serif; padding: 2rem; }
+    </style>
+</head>
+<body>
+
+    <!-- Dummy Container -->
+    <div class="max-w-5xl mx-auto w-full rounded-xl border border-emerald-700/50 bg-[#041a11]/90 shadow-[0_0_20px_rgba(16,185,129,0.05)] overflow-hidden p-6">
+        
+        <!-- Grid Layout: 3 Columns Total -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            <!-- LEFT AREA (Takes 1 Column for Photo & Checker) -->
+            <div class="md:col-span-1 flex flex-col gap-4">
+                
+                <!-- Top Left: Photo & CNN Finding -->
+                <div class="bg-[#06261a]/95 rounded-lg border border-emerald-700/30 p-4 flex flex-col items-center text-center">
+                    <div class="w-full h-40 rounded-lg border border-emerald-500/30 overflow-hidden bg-black mb-3">
+                        <!-- Dummy Image -->
+                        <img src="https://via.placeholder.com/150/000000/10b981?text=X-Ray+Image" alt="X-ray" class="w-full h-full object-cover opacity-80">
+                    </div>
+                    <p class="text-emerald-500/80 text-[11px] font-bold tracking-wider uppercase mb-1">CNN Diagnostic Finding</p>
+                    <h4 class="text-emerald-50 text-lg font-bold leading-none mb-1">PNEUMONIA DETECTED</h4>
+                    <p class="text-emerald-400/80 text-xs font-medium">Confidence Score: <span class="text-emerald-300">97.5%</span></p>
+                </div>
+
+                <!-- Bottom Left: Priority Checker -->
+                <div class="bg-red-950/30 rounded-lg border border-red-500/20 p-4 text-center flex flex-col justify-center h-full shadow-inner">
+                    <p class="text-red-400/80 text-[11px] font-bold tracking-wider uppercase mb-2">Triage Priority</p>
+                    <p class="text-red-400 font-bold text-lg tracking-wide">CRITICAL / HIGH <i class="fa-solid fa-circle-exclamation ml-1"></i></p>
+                </div>
+
+            </div>
+
+            <!-- RIGHT AREA (Takes 2 Columns for the Report) -->
+            <div class="md:col-span-2 bg-[#020a07] rounded-lg border border-emerald-800/40 p-6 shadow-inner flex flex-col">
+                <div class="flex items-center gap-2 mb-4 border-b border-emerald-800/50 pb-3">
+                    <i class="fa-solid fa-laptop-medical text-emerald-500"></i>
+                    <h4 class="text-emerald-400 font-bold text-sm tracking-widest uppercase">AI Clinical Synthesis</h4>
+                </div>
+                <div class="animate-report text-emerald-50 font-sans text-[15px] leading-8 tracking-wide whitespace-pre-line overflow-y-auto pr-2">
+                    **Emergency Medical Triage Report**
+
+                    **Overall Triage Priority:** RED - Immediate/High
+
+                    **Summary of Findings:**
+                    Based on the patient's symptoms text and automated Chest X-Ray finding, I conclude that this patient is experiencing a severe respiratory distress with high fever. The combination of these findings suggests a life-threatening situation.
+
+                    **Recommended Next Steps:**
+                    1. **Immediate Interventions:** Assemble a team to initiate emergency care, including oxygen therapy, IV fluids, and pain management.
+                    2. **Transport Priority:** Transport the patient to the nearest intensive care unit (ICU).
+                    3. **Clinical Priorities:** Upon arrival, prioritize antibiotic administration to target the suspected bacterial infection.
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+</html>
