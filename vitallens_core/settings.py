@@ -41,7 +41,9 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'triage', 
+    'triage',
+    'cloudinary_storage',
+    'cloudinary', 
 ]
 
 MIDDLEWARE = [
@@ -125,3 +127,12 @@ import os  # Agar file ke top par import os nahi hai, toh top par add kar dena
 # Media files setup (For X-Ray image uploads)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+# Cloudinary Configuration
+CLOUDINARY_STORAGE = {
+    'CLOUD_NAME': os.getenv('CLOUDINARY_CLOUD_NAME'),
+    'API_KEY': os.getenv('CLOUDINARY_API_KEY'),
+    'API_SECRET': os.getenv('CLOUDINARY_API_SECRET'),
+}
+
+# Default file storage ko local disk se hatakar Cloudinary par switch karna
+DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'

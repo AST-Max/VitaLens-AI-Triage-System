@@ -10,7 +10,7 @@ import json
 # --- 1. Hugging Face X-Ray API ---
 def analyze_xray_hf(image_path):
     # Yeh ek public, pre-trained pneumonia detection model hai
-    API_URL = "https://api-inference.huggingface.co/models/nickmuchi/vit-finetuned-chest-xray-pneumonia"
+    API_URL = "https://api-inference.huggingface.co/models/Ashish12121/vitallens-xray"
     headers = {"Authorization": f"Bearer {os.getenv('HF_API_TOKEN')}"}
     
     try:
